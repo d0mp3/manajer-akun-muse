@@ -880,7 +880,7 @@ function drawScene(now){
   ctx.fillStyle="rgba(0,0,0,.34)";
   [[-2.35,3.7],[0,2.9],[2.35,4.15]].forEach(function(pos){var p=P(pos[0],0,pos[1]);ctx.beginPath();ctx.ellipse(p.x,p.y,p.s*.48,p.s*.12,0,0,Math.PI*2);ctx.fill()});
   var names=state.accounts.slice(0,3).map(function(a){return a.museName||a.name});
-  while(names.length<3)names.push(["BOSS","ANGGOTA 1","ANGGOTA 2"][names.length]);
+  while(names.length<3)names.push(["KETUA","ANGGOTA 1","ANGGOTA 2"][names.length]);
   var bases=[{x:-2.25,z:3.15},{x:0,z:2.35},{x:2.25,z:3.55}];
   var cycle=Math.floor(t/5);
   scene.hits=[];
