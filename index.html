@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Manajer Akun Muse versi website statis: buat struktur tim Muse kamu sendiri, catat peran, status koneksi, token mingguan manual, dan papan tugas. Data tersimpan lokal di browser perangkatmu.">
+<meta property="og:title" content="Manajer Akun Muse">
+<meta property="og:description" content="Buat tim Muse kamu sendiri. Data tersimpan lokal di browser perangkatmu, tanpa login dan tanpa server.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111116'/%3E%3Cpath d='M14 44V20l10 14 8-18 8 18 10-14v24' fill='none' stroke='%23e33' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Manajer Akun Muse</title>
+<style>
+:root{
+  --bg:#0d0d11;--bg2:#15151c;--panel:#1a1a22;--panel2:#21212c;--line:#343442;
+  --text:#f4f1ea;--muted:#b8b3aa;--faint:#8d887f;--accent:#e63946;--accent2:#ffb703;
+  --teal:#2ec4b6;--green:#57cc99;--blue:#4cc9f0;--danger:#ff5964;--shadow:0 18px 50px rgba(0,0,0,.42);
+  --radius:18px;--sidebar:248px;
+}
+body[data-theme="urban"]{--bg:#101820;--bg2:#16222d;--panel:#1b2a37;--panel2:#223646;--line:#365268;--accent:#ff7b00;--accent2:#ffd166;--teal:#00c2a8}
+body[data-theme="gothic"]{--bg:#120d18;--bg2:#1a1224;--panel:#21162f;--panel2:#2b1d3d;--line:#4a3566;--accent:#9d4edd;--accent2:#e0aaff;--teal:#7b2cbf;--text:#f6efff;--muted:#cbb8e6}
+body[data-theme="black"]{--bg:#050505;--bg2:#0b0b0b;--panel:#111;--panel2:#181818;--line:#2c2c2c;--accent:#f5f5f5;--accent2:#d4af37;--teal:#d4af37;--text:#fff;--muted:#c9c9c9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 60%),radial-gradient(700px 420px at -10% 20%,color-mix(in srgb,var(--teal) 16%,transparent),transparent 55%),var(--bg);color:var(--text);font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit}
+button,select,input:not([type="checkbox"]){min-height:48px}
+button{cursor:pointer}
+a{color:var(--accent2)}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.shell{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;padding:22px 16px;background:linear-gradient(180deg,var(--bg2),color-mix(in srgb,var(--bg) 88%,black));border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px;z-index:20}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 6px}
+.brand-mark{width:46px;height:46px;border-radius:13px;background:#111;border:1px solid var(--line);display:grid;place-items:center;font-weight:900;letter-spacing:-2px;color:var(--accent);box-shadow:inset 0 -8px 18px rgba(0,0,0,.5)}
+.brand h1{font-size:19px;line-height:1.15;margin:0}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.nav{display:grid;gap:7px}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;padding:11px 13px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--muted);text-align:left;font-weight:700}
+.nav button:hover{background:var(--panel);color:var(--text)}
+.nav button.active{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 28%,var(--panel)),var(--panel));border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--text)}
+.nav .ico{width:24px;text-align:center;font-size:18px}
+.side-note{margin-top:auto;border:1px solid var(--line);border-radius:15px;padding:13px;background:color-mix(in srgb,var(--panel) 82%,transparent);color:var(--muted);font-size:13px}
+.side-note strong{color:var(--text)}
+main{min-width:0;padding:26px clamp(16px,3vw,38px) 96px;max-width:1440px;width:100%;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:20px}
+.eyebrow{color:var(--accent2);font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+h2{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:4px 0 8px;letter-spacing:-.03em}
+h3{margin:0 0 8px;font-size:20px}
+.lead{color:var(--muted);max-width:760px;margin:0}
+.controls{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end;align-items:flex-end}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:7px 12px;font-weight:750;min-height:42px}
+.seg button.active{background:var(--text);color:#111}
+select,input,textarea{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 12px;width:100%}
+textarea{min-height:92px;resize:vertical}
+label{display:grid;gap:6px;font-weight:700;font-size:14px}
+label span{color:var(--muted);font-weight:600;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:13px;padding:10px 16px;font-weight:820;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:hover{border-color:var(--accent2)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#7f1d1d));border-color:transparent;color:#fff;box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 32%,transparent)}
+body[data-theme="black"] .btn.primary{color:#111}
+.btn.gold{background:var(--accent2);color:#191204;border-color:transparent}
+.btn.ghost{background:transparent}
+.btn.danger{background:color-mix(in srgb,var(--danger) 18%,var(--panel));border-color:color-mix(in srgb,var(--danger) 55%,var(--line));color:#ffd7da}
+.btn.small{min-height:44px;padding:7px 11px;border-radius:10px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);gap:20px;align-items:stretch}
+.panel{background:linear-gradient(160deg,color-mix(in srgb,var(--panel2) 88%,transparent),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.hero-copy{display:flex;flex-direction:column;justify-content:center;min-height:430px;position:relative;overflow:hidden}
+.hero-copy:before{content:"MUSE CREW";position:absolute;right:-8px;bottom:8px;font-size:64px;font-weight:950;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--accent2) 35%,transparent);opacity:.26;transform:rotate(-4deg);pointer-events:none}
+.hero-copy h2{font-size:clamp(36px,5vw,62px)}
+.cta-row{display:flex;flex-wrap:wrap;gap:11px;margin-top:22px;position:relative;z-index:1}
+.cta-row .btn{min-height:50px;padding-inline:20px}
+.notice{border:1px solid color-mix(in srgb,var(--accent2) 55%,var(--line));background:color-mix(in srgb,var(--accent2) 12%,var(--panel));border-radius:15px;padding:14px 16px;color:var(--text)}
+.notice p{margin:0;color:var(--muted)}
+.notice strong{color:var(--accent2)}
+.scene-wrap{padding:0;overflow:hidden;display:flex;flex-direction:column;min-height:430px}
+.scene-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.scene-head h3{margin:0;font-size:17px}
+.scene-head p{margin:1px 0 0;color:var(--muted);font-size:13px}
+.scene-box{position:relative;flex:0 0 370px;min-height:370px;background:#090b12;overflow:hidden}
+.scene-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.poster{position:absolute;inset:0;background:linear-gradient(180deg,#1b2340 0%,#111827 48%,#09090d 100%);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity .35s}
+.poster:before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 0 18%,rgba(255,255,255,.06) 18% 19%,transparent 19% 72%,rgba(255,255,255,.05) 72% 73%,transparent 73%),repeating-linear-gradient(0deg,transparent 0 34px,rgba(255,255,255,.045) 34px 35px)}
+.poster-inner{position:relative}
+.graffiti{font-size:clamp(42px,7vw,76px);font-weight:950;letter-spacing:-.06em;line-height:.9;color:#fff;text-shadow:4px 4px 0 var(--accent),-3px -2px 0 var(--teal);transform:rotate(-3deg)}
+.poster p{color:#d8d3c8;margin:14px auto 0;max-width:420px}
+.scene-box.loaded .poster{opacity:0;pointer-events:none}
+.scene-status{position:absolute;left:12px;top:12px;max-width:min(86%,430px);background:rgba(5,5,8,.78);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);border-radius:12px;padding:8px 11px;font-size:13px;color:#fff}
+.scene-tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--bg2)}
+.scene-tools .btn{flex:1 1 auto}
+.scene-tools select{width:auto;flex:1 1 130px}
+.scene-wrap.expanded{position:fixed;inset:12px;z-index:80;min-height:0}
+.scene-wrap.hidden-scene .scene-box{display:none}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat b{display:block;font-size:30px;line-height:1}
+.stat span{color:var(--muted);font-size:13px}
+.section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin:26px 0 14px}
+.section-head p{margin:2px 0 0;color:var(--muted)}
+.accounts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.account{position:relative;overflow:hidden}
+.account:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:var(--card,var(--accent))}
+.avatar{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:color-mix(in srgb,var(--card,var(--accent)) 24%,var(--bg2));border:1px solid color-mix(in srgb,var(--card,var(--accent)) 60%,var(--line));font-size:25px}
+.account-top{display:flex;gap:13px;align-items:center}
+.account h3{margin:0}
+.muted{color:var(--muted)} .small{font-size:13px}
+.badges{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:750;color:var(--muted)}
+.badge.ok{color:#b9f6d2;border-color:color-mix(in srgb,var(--green) 55%,var(--line))}
+.badge.warn{color:#ffe2a8;border-color:color-mix(in srgb,var(--accent2) 55%,var(--line))}
+.badge.demo{color:#111;background:var(--accent2);border-color:transparent}
+.tokenbar{height:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0}
+.tokenbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--accent2));border-radius:inherit}
+.card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.kanban{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.column{background:color-mix(in srgb,var(--panel) 78%,transparent);border:1px solid var(--line);border-radius:17px;padding:14px;min-height:220px}
+.column h3{display:flex;justify-content:space-between;align-items:center}
+.task{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:11px}
+.task h4{margin:0 0 5px;font-size:16px}
+.task p{margin:0;color:var(--muted);font-size:14px}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:24px;text-align:center;color:var(--muted);background:color-mix(in srgb,var(--panel) 65%,transparent)}
+.empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:5px}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.steps{display:grid;gap:12px;counter-reset:step}
+.step{display:grid;grid-template-columns:42px 1fr;gap:13px;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px}
+.step:before{counter-increment:step;content:counter(step);width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:900}
+.step p{margin:3px 0 0;color:var(--muted)}
+.token-rows{display:grid;gap:10px}
+.token-row{display:grid;grid-template-columns:minmax(160px,1.2fr) repeat(3,minmax(110px,.7fr)) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}
+.token-row b{display:block}.token-row span{color:var(--muted);font-size:13px}
+.bottom-nav{display:none}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);z-index:100;display:none;align-items:flex-end;justify-content:center;padding:14px}
+.modal-back.open{display:flex}
+.modal{width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:22px}
+.modal-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:16px}
+.modal-head h3{font-size:24px;margin:0}
+.icon-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:20px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-grid .full{grid-column:1/-1}
+.modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;margin-top:20px}
+.progress{display:flex;gap:7px;margin:0 0 18px}
+.progress i{height:7px;flex:1;border-radius:99px;background:var(--line)}
+.progress i.on{background:var(--accent2)}
+.member-row{border:1px solid var(--line);border-radius:15px;padding:14px;margin-top:12px;background:var(--panel)}
+.toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,20px);z-index:140;background:#fff;color:#111;border-radius:14px;padding:12px 16px;font-weight:800;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,560px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
+.file-input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+code{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:1px 6px}
+.footer{margin-top:34px;color:var(--faint);font-size:13px;text-align:center}
+@media(max-width:1050px){.hero{grid-template-columns:1fr}.accounts{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}.token-row{grid-template-columns:1fr 1fr}.kanban{grid-template-columns:1fr}.three{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .shell{display:block}.sidebar{display:none}main{padding:18px 14px 112px}.topbar{display:block}.controls{justify-content:flex-start;margin-top:14px}
+  .hero-copy{min-height:auto;padding:22px}.scene-wrap{min-height:480px}.scene-box{min-height:360px}.accounts{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}
+  .bottom-nav{position:fixed;left:10px;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:60;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;background:color-mix(in srgb,var(--bg2) 94%,transparent);border:1px solid var(--line);border-radius:18px;padding:7px;box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+  .bottom-nav button{border:0;background:transparent;color:var(--muted);border-radius:12px;padding:7px 2px;font-size:11px;font-weight:800;min-height:48px}
+  .bottom-nav button.active{background:var(--panel2);color:var(--text)}
+  .bottom-nav .ico{display:block;font-size:19px;line-height:1.1}
+  .modal-back{padding:0;align-items:flex-end}.modal{border-radius:22px 22px 0 0;max-height:94vh;padding:20px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .token-row{grid-template-columns:1fr}.section-head{display:block}.section-head .btn{margin-top:10px}
+}
+body.display-hp .shell{display:block;max-width:560px;margin:0 auto}
+body.display-hp .sidebar{display:none}
+body.display-hp main{padding:18px 14px 112px}
+body.display-hp .topbar{display:block}body.display-hp .controls{justify-content:flex-start;margin-top:14px}
+body.display-hp .hero,body.display-hp .accounts,body.display-hp .kanban,body.display-hp .two,body.display-hp .three{grid-template-columns:1fr}
+body.display-hp .stats{grid-template-columns:repeat(2,1fr)}body.display-hp .form-grid{grid-template-columns:1fr}
+body.display-hp .bottom-nav{position:fixed;left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 20px));bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:60;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;background:color-mix(in srgb,var(--bg2) 94%,transparent);border:1px solid var(--line);border-radius:18px;padding:7px;box-shadow:var(--shadow)}
+body.display-hp .bottom-nav button{border:0;background:transparent;color:var(--muted);border-radius:12px;padding:7px 2px;font-size:11px;font-weight:800;min-height:48px}
+body.display-hp .bottom-nav button.active{background:var(--panel2);color:var(--text)}
+body.display-hp .bottom-nav .ico{display:block;font-size:19px;line-height:1.1}
+body.display-desktop .shell{display:grid;grid-template-columns:210px minmax(0,1fr)}
+body.display-desktop .sidebar{display:flex;padding:18px 12px}
+body.display-desktop .bottom-nav{display:none}
+body.display-desktop main{padding:22px 20px 70px}
+body.display-desktop .hero{grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr)}
+body.display-desktop .accounts{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.display-desktop .kanban{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.display-desktop .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:760px){
+  body.display-desktop .shell{grid-template-columns:72px minmax(0,1fr)}
+  body.display-desktop .brand div:last-child,body.display-desktop .nav button span:last-child,body.display-desktop .side-note{display:none}
+  body.display-desktop .sidebar{padding:14px 9px}body.display-desktop .nav button{justify-content:center;padding:10px 4px}
+  body.display-desktop main{padding:16px 12px 60px}body.display-desktop .hero{grid-template-columns:1fr}
+  body.display-desktop .accounts{grid-template-columns:repeat(2,minmax(0,1fr))}body.display-desktop .kanban{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  body.display-desktop .column{padding:9px}body.display-desktop .task{padding:10px}body.display-desktop .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body data-theme="gangster">
+<div class="shell">
+  <aside class="sidebar" aria-label="Navigasi utama">
+    <div class="brand"><div class="brand-mark" aria-hidden="true">M</div><div><h1>Manajer Akun Muse</h1><p>Website statis · data lokal</p></div></div>
+    <nav class="nav" id="sideNav"></nav>
+    <div class="side-note"><strong>Aman dipakai bersama.</strong><br>Setiap pengunjung mulai kosong dan datanya tersimpan hanya di browser perangkatnya sendiri.</div>
+  </aside>
+  <main id="app" tabindex="-1"></main>
+</div>
+<nav class="bottom-nav" id="bottomNav" aria-label="Navigasi bawah"></nav>
+<div class="modal-back" id="modalBack" role="presentation"><section class="modal" id="modalBox" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></section></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input class="file-input" id="importFile" type="file" accept="application/json,.json" aria-label="Pilih berkas cadangan JSON">
+<script>
+"use strict";
+/* Sumber bersih ditangkap sebelum data pengunjung dirender, supaya tombol
+   Unduh index.html selalu menghasilkan berkas generik tanpa data pribadi. */
+var SOURCE_HTML = "<!doctype html>\n" + document.documentElement.outerHTML;
+var STORAGE_KEY = "manajer-akun-muse-github-pages-v1";
+var NAV = [
+  ["beranda","Beranda","⌂"],["akun","Akun","◉"],["tugas","Papan Tugas","▦"],
+  ["token","Token","●"],["panduan","Panduan","?"],["data","Data","⇩"]
+];
+var ROLES = ["ATASAN / BOSS","KETUA","SEKRETARIS","ANGGOTA","PENELITI","DESAINER","PENGUJI","PERANGKUM"];
+var STATUSES = ["Belum terhubung","Undangan terkirim","Terhubung","Perlu dicek"];
+var RESET_DAYS = ["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+var COLORS = ["#e63946","#ffb703","#2ec4b6","#4cc9f0","#9d4edd","#57cc99","#ff7b00"];
+var TEMPLATES = [
+  {name:"Riset",title:"Riset topik",detail:"Cari sumber tepercaya, catat temuan penting, lalu kirim rangkuman singkat ke ketua."},
+  {name:"Desain UI",title:"Cek tampilan HP dan PC",detail:"Periksa kerapian layout, tombol, teks, dan kenyamanan dipakai di layar kecil maupun besar."},
+  {name:"Pengujian",title:"Uji alur utama",detail:"Coba alur dari awal sampai selesai, catat yang macet, membingungkan, atau perlu diperbaiki."},
+  {name:"Rangkuman",title:"Rangkum hasil tim",detail:"Gabungkan hasil semua anggota menjadi satu kesimpulan yang rapi dan mudah dibaca."},
+  {name:"Perbaikan",title:"Perbaiki temuan",detail:"Kerjakan perbaikan berdasarkan catatan pengujian, lalu laporkan hasil akhirnya."}
+];
+function uid(){return "id-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9)}
+function emptyState(){return {version:1,teamName:"",isDemo:false,summary:"",accounts:[],tasks:[],settings:{theme:"gangster",display:"otomatis",quality:"sedang"}}}
+var state = loadState();
+var view = "beranda";
+var scene = {loaded:false,paused:false,hidden:false,expanded:false,raf:0,ctx:null,canvas:null,yaw:-0.08,pitch:0.04,zoom:1,pointers:{},hits:[],started:0,lastTap:0};
+var storageOK = true;
+var hasSaved = !!(state.teamName || state.accounts.length || state.tasks.length || state.summary);
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return emptyState();
+    return sanitize(JSON.parse(raw));
+  }catch(e){ storageOK=false; return emptyState(); }
+}
+function sanitize(input){
+  var s = emptyState();
+  if(!input || typeof input!=="object") return s;
+  s.teamName = cleanText(input.teamName,90);
+  s.isDemo = !!input.isDemo;
+  s.summary = cleanText(input.summary,3000);
+  if(input.settings && typeof input.settings==="object"){
+    if(["gangster","urban","gothic","black"].indexOf(input.settings.theme)>=0) s.settings.theme=input.settings.theme;
+    if(["otomatis","hp","desktop"].indexOf(input.settings.display)>=0) s.settings.display=input.settings.display;
+    if(["rendah","sedang","tinggi"].indexOf(input.settings.quality)>=0) s.settings.quality=input.settings.quality;
+  }
+  if(Array.isArray(input.accounts)) s.accounts=input.accounts.slice(0,60).map(function(a,i){
+    a=a||{};
+    return {id:cleanText(a.id,80)||uid(),name:cleanText(a.name,80)||"Akun tanpa nama",museName:cleanText(a.museName,80),
+      role:ROLES.indexOf(a.role)>=0?a.role:"ANGGOTA",status:STATUSES.indexOf(a.status)>=0?a.status:"Belum terhubung",
+      note:cleanText(a.note,500),tokenQuota:cleanNumber(a.tokenQuota),tokenUsed:cleanNumber(a.tokenUsed),
+      resetDay:RESET_DAYS.indexOf(a.resetDay)>=0?a.resetDay:"Senin",color:COLORS.indexOf(a.color)>=0?a.color:COLORS[i%COLORS.length]};
+  });
+  if(Array.isArray(input.tasks)) s.tasks=input.tasks.slice(0,300).map(function(t){
+    t=t||{};
+    return {id:cleanText(t.id,80)||uid(),title:cleanText(t.title,140)||"Tugas tanpa judul",detail:cleanText(t.detail,1000),
+      assigneeId:cleanText(t.assigneeId,80),status:["antre","jalan","selesai"].indexOf(t.status)>=0?t.status:"antre",
+      priority:["Rendah","Sedang","Tinggi"].indexOf(t.priority)>=0?t.priority:"Sedang",template:cleanText(t.template,60)};
+  });
+  return s;
+}
+function cleanText(v,max){return typeof v==="string"?v.trim().slice(0,max):""}
+function cleanNumber(v){var n=Number(v);return isFinite(n)&&n>0?Math.round(n):0}
+function save(showToast){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true;hasSaved=true;if(showToast)toast("Tersimpan di browser perangkat ini.");}
+  catch(e){storageOK=false;toast("Browser menolak penyimpanan lokal. Ekspor cadangan JSON supaya data tidak hilang.");}
+}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return Number(n||0).toLocaleString("id-ID")}
+function accountById(id){return state.accounts.find(function(a){return a.id===id})}
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(function(){t.classList.remove("show")},3600)}
+function applySettings(){
+  document.body.dataset.theme=state.settings.theme;
+  document.body.classList.toggle("display-hp",state.settings.display==="hp");
+  document.body.classList.toggle("display-desktop",state.settings.display==="desktop");
+}
+function renderNav(){
+  var html=NAV.map(function(n){return '<button type="button" data-view="'+n[0]+'" class="'+(view===n[0]?"active":"")+'" aria-current="'+(view===n[0]?"page":"false")+'"><span class="ico" aria-hidden="true">'+n[2]+'</span><span>'+n[1]+'</span></button>'}).join("");
+  document.getElementById("sideNav").innerHTML=html;
+  document.getElementById("bottomNav").innerHTML=html;
+  document.querySelectorAll("[data-view]").forEach(function(b){b.addEventListener("click",function(){view=b.dataset.view;render();window.scrollTo({top:0,behavior:"smooth"})})});
+}
+function settingsControls(){
+  return '<div class="controls" aria-label="Pengaturan tampilan">'+
+    '<label class="small">Tema<select id="themeSelect" aria-label="Pilih tema">'+
+      [["gangster","Gangster"],["urban","Urban"],["gothic","Gothic"],["black","Black"]].map(function(o){return '<option value="'+o[0]+'"'+(state.settings.theme===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+
+    '</select></label>'+
+    '<div class="seg" role="group" aria-label="Mode tampilan">'+
+      [["otomatis","Otomatis"],["hp","HP"],["desktop","Desktop"]].map(function(o){return '<button type="button" data-display="'+o[0]+'" class="'+(state.settings.display===o[0]?"active":"")+'">'+o[1]+'</button>'}).join("")+
+    '</div></div>';
+}
+function bindSettings(){
+  var ts=document.getElementById("themeSelect");
+  if(ts)ts.addEventListener("change",function(){state.settings.theme=ts.value;applySettings();save();render()});
+  document.querySelectorAll("[data-display]").forEach(function(b){b.addEventListener("click",function(){state.settings.display=b.dataset.display;applySettings();save();render();toast("Mode tampilan: "+b.textContent)})});
+}
+function header(title,lead){
+  return '<div class="topbar"><div><div class="eyebrow">Manajer Akun Muse · GitHub Pages</div><h2>'+esc(title)+'</h2><p class="lead">'+esc(lead)+'</p></div>'+settingsControls()+'</div>';
+}
+function demoBadge(){return state.isDemo?' <span class="badge demo">Demo</span>':""}
+function stats(){
+  var connected=state.accounts.filter(function(a){return a.status==="Terhubung"}).length;
+  var open=state.tasks.filter(function(t){return t.status!=="selesai"}).length;
+  var done=state.tasks.filter(function(t){return t.status==="selesai"}).length;
+  var quota=state.accounts.reduce(function(s,a){return s+a.tokenQuota},0);
+  var used=state.accounts.reduce(function(s,a){return s+a.tokenUsed},0);
+  return {connected:connected,open:open,done:done,quota:quota,used:used,remaining:Math.max(0,quota-used)};
+}
+function sceneHTML(){
+  return '<section class="panel scene-wrap'+(scene.hidden?" hidden-scene":"")+(scene.expanded?" expanded":"")+'" id="sceneWrap" aria-label="Animasi 3D gang nongkrong">'+
+    '<div class="scene-head"><div><h3>Gang Nongkrong Muse</h3><p>Seret untuk memutar, cubit atau gulir untuk zoom, ketuk robotnya.</p></div><span class="badge ok">3D hemat aset</span></div>'+
+    '<div class="scene-box" id="sceneBox"><div class="poster" id="scenePoster"><div class="poster-inner"><div class="graffiti">MUSE<br>CREW</div><p>Poster gang tampil dulu supaya tombol utama cepat siap. Animasi 3D dimuat bertahap setelahnya.</p><p><button class="btn gold" type="button" id="loadSceneBtn">Muat Animasi 3D</button></p></div></div>'+
+    '<canvas id="sceneCanvas" aria-label="Kanvas animasi robot hoodie nongkrong di gang bergrafiti"></canvas>'+
+    '<div class="scene-status" id="sceneStatus">Tiga robot hoodie sedang nongkrong di mulut gang.</div></div>'+
+    '<div class="scene-tools">'+
+      '<button class="btn small" type="button" id="pauseSceneBtn">'+(scene.paused?"Lanjut":"Jeda")+'</button>'+
+      '<button class="btn small" type="button" id="resetSceneBtn">Reset Kamera</button>'+
+      '<button class="btn small" type="button" id="expandSceneBtn">'+(scene.expanded?"Tutup Perbesar":"Perbesar")+'</button>'+
+      '<button class="btn small" type="button" id="hideSceneBtn">'+(scene.hidden?"Tampilkan":"Sembunyikan")+'</button>'+
+      '<select id="qualitySelect" aria-label="Kualitas animasi">'+[["rendah","Kualitas Rendah"],["sedang","Kualitas Sedang"],["tinggi","Kualitas Tinggi"]].map(function(o){return '<option value="'+o[0]+'"'+(state.settings.quality===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select>'+
+    '</div></section>';
+}
+function accountCard(a){
+  var pct=a.tokenQuota>0?Math.max(0,Math.min(100,Math.round((a.tokenQuota-a.tokenUsed)/a.tokenQuota*100))):null;
+  var initial=(a.museName||a.name||"M").trim().charAt(0).toUpperCase();
+  return '<article class="panel account" style="--card:'+a.color+'">'+
+    '<div class="account-top"><div class="avatar" aria-hidden="true">'+esc(initial)+'</div><div><h3>'+esc(a.name)+(state.isDemo?' <span class="badge demo">Demo</span>':"")+'</h3><div class="muted">'+esc(a.museName?("Muse: "+a.museName):"Nama Muse belum diisi")+'</div></div></div>'+
+    '<div class="badges"><span class="badge">'+esc(a.role)+'</span><span class="badge '+(a.status==="Terhubung"?"ok":"warn")+'">'+esc(a.status)+'</span></div>'+
+    (a.note?'<p class="muted">'+esc(a.note)+'</p>':"")+
+    '<div class="small muted"><strong style="color:var(--text)">Token mingguan manual</strong><br>'+
+    (pct===null?'Belum diatur. Isi jatah dan pemakaian lewat Atur Token.':'Sisa <strong style="color:var(--text)">'+fmt(Math.max(0,a.tokenQuota-a.tokenUsed))+'</strong> dari '+fmt(a.tokenQuota)+' · '+pct+'% · reset '+esc(a.resetDay))+'</div>'+
+    '<div class="tokenbar" aria-hidden="true"><i style="width:'+(pct===null?0:pct)+'%"></i></div>'+
+    '<div class="card-actions"><button class="btn small" data-edit-account="'+a.id+'">Edit Akun</button><button class="btn small" data-token-account="'+a.id+'">Atur Token</button><button class="btn small danger" data-delete-account="'+a.id+'">Hapus</button></div></article>';
+}
+function taskCard(t){
+  var a=accountById(t.assigneeId);
+  var next=t.status==="antre"?["jalan","Mulai"]:t.status==="jalan"?["selesai","Selesaikan"]:["antre","Buka Lagi"];
+  return '<article class="task"><h4>'+esc(t.title)+(state.isDemo?' <span class="badge demo">Demo</span>':"")+'</h4>'+
+    (t.detail?'<p>'+esc(t.detail)+'</p>':"")+
+    '<div class="badges"><span class="badge">'+esc(a?a.name:"Belum ditugaskan")+'</span><span class="badge">Prioritas '+esc(t.priority)+'</span>'+(t.template?'<span class="badge">'+esc(t.template)+'</span>':"")+'</div>'+
+    '<div class="card-actions"><button class="btn small primary" data-move-task="'+t.id+'" data-next="'+next[0]+'">'+next[1]+'</button><button class="btn small" data-edit-task="'+t.id+'">Edit</button><button class="btn small danger" data-delete-task="'+t.id+'">Hapus</button></div></article>';
+}
+function emptyBox(title,text,button){
+  return '<div class="empty"><strong>'+esc(title)+'</strong>'+esc(text)+(button?'<div class="cta-row" style="justify-content:center">'+button+'</div>':"")+'</div>';
+}
+function homeView(){
+  var s=stats();
+  var hasTeam=state.accounts.length>0;
+  var heroCopy=hasTeam?
+    '<div class="eyebrow">'+(state.isDemo?"Contoh demo fiktif":"Tim kamu")+'</div><h2>'+esc(state.teamName||"Tim Muse Saya")+demoBadge()+'</h2>'+
+    '<p class="lead">Struktur tim, status koneksi, token mingguan manual, dan papan tugasmu tersimpan otomatis di browser perangkat ini. Tidak sinkron ke perangkat lain.</p>'+
+    '<div class="cta-row"><button class="btn primary" id="addAccountBtn">Tambah Akun</button><button class="btn" data-go="tugas">Buka Papan Tugas</button>'+(state.isDemo?'<button class="btn danger" id="deleteDemoBtn">Hapus Contoh</button>':"")+'</div>'
+    :
+    '<div class="eyebrow">Mulai kosong · tanpa login</div><h2>Buat Tim Muse Kamu Sendiri</h2>'+
+    '<p class="lead">Susun atasan, ketua, sekretaris, dan anggota Muse kamu. Catat peran, status koneksi Muse Network, token mingguan manual, dan tugas tim dalam satu halaman.</p>'+
+    '<div class="cta-row"><button class="btn primary" id="createTeamBtn">Buat Tim Saya</button><button class="btn gold" id="demoBtn">Lihat Contoh</button></div>'+
+    '<p class="small muted">Contohnya data demo fiktif berlabel Demo dan bisa dihapus sekali ketuk.</p>';
+  return header("Beranda","Pengelola struktur tim Muse yang ringan untuk GitHub Pages. Bukan tempat login dan tidak mengendalikan akun lain.")+
+    '<section class="hero"><div class="panel hero-copy">'+heroCopy+'</div>'+sceneHTML()+'</section>'+
+    '<div class="notice" style="margin-top:18px"><strong>Penting soal data:</strong><p>Data tersimpan di <code>localStorage</code> browser perangkat ini dengan kunci skema versi 1. Data bertahan setelah tab ditutup atau halaman dimuat ulang, tetapi tidak sinkron antarperangkat dan bisa hilang bila data browser dibersihkan. Ekspor cadangan JSON secara berkala.</p></div>'+
+    '<section class="grid stats" aria-label="Ringkasan tim">'+
+      '<div class="stat"><b>'+state.accounts.length+'</b><span>Akun tercatat</span></div>'+
+      '<div class="stat"><b>'+s.connected+'</b><span>Terhubung Muse Network</span></div>'+
+      '<div class="stat"><b>'+s.open+'</b><span>Tugas belum selesai</span></div>'+
+      '<div class="stat"><b>'+fmt(s.remaining)+'</b><span>Sisa token tercatat</span></div></section>'+
+    '<div class="section-head"><div><h3>Struktur Tim</h3><p>Atasan di puncak, lalu ketua dan anggota dengan peran masing-masing.</p></div>'+(hasTeam?'<button class="btn" id="addAccountBtn2">Tambah Akun</button>':"")+'</div>'+
+    (hasTeam?'<section class="grid accounts">'+state.accounts.map(accountCard).join("")+'</section>':emptyBox("Belum ada tim","Tekan Buat Tim Saya untuk mulai dari nol, atau Lihat Contoh untuk melihat demo fiktif.",'<button class="btn primary" id="createTeamBtn2">Buat Tim Saya</button><button class="btn gold" id="demoBtn2">Lihat Contoh</button>'))+
+    '<div class="section-head"><div><h3>Rangkuman Tim</h3><p>Catatan hasil kerja bersama yang kamu tulis sendiri.</p></div></div>'+
+    '<section class="panel"><label>Rangkuman<textarea id="summaryText" placeholder="Contoh: hasil riset anggota A, desain anggota B, dan keputusan akhir ketua...">'+esc(state.summary)+'</textarea></label>'+
+    '<div class="card-actions"><button class="btn primary" id="saveSummaryBtn">Simpan Rangkuman</button><span class="badge '+(storageOK?"ok":"warn")+'" id="saveIndicator">'+(!storageOK?"Penyimpanan lokal tidak tersedia":hasSaved?"Tersimpan di perangkat ini":"Siap disimpan di perangkat ini")+'</span></div></section>'+
+    footerHTML();
+}
+function accountsView(){
+  return header("Akun Tim","Tambah, edit, dan hapus catatan akun Muse. Halaman ini hanya pengelola catatan, tidak login dan tidak mengendalikan akun lain.")+
+    '<div class="notice"><strong>Jangan masukkan rahasia.</strong><p>Jangan menulis password, OTP, kode pemulihan, atau token kredensial di sini. Cukup nama akun, nama Muse, peran, dan status koneksi.</p></div>'+
+    '<div class="section-head"><div><h3>'+esc(state.teamName||"Tim Muse Saya")+demoBadge()+'</h3><p>'+state.accounts.length+' akun tercatat di perangkat ini.</p></div><button class="btn primary" id="addAccountBtn">Tambah Akun</button></div>'+
+    (state.accounts.length?'<section class="grid accounts">'+state.accounts.map(accountCard).join("")+'</section>':emptyBox("Belum ada akun","Buat tim lewat wizard atau tambahkan akun pertama secara manual.",'<button class="btn primary" id="createTeamBtn">Buat Tim Saya</button><button class="btn" id="addAccountBtn2">Tambah Akun</button>'))+footerHTML();
+}
+function tasksView(){
+  var cols=[["antre","Antre"],["jalan","Sedang Jalan"],["selesai","Selesai"]];
+  return header("Papan Tugas Tim","Bagi pekerjaan ke anggota, pantau statusnya, lalu rangkum hasilnya di Beranda.")+
+    '<div class="section-head"><div><h3>Templat Tugas</h3><p>Ketuk templat untuk membuat tugas baru yang sudah terisi.</p></div><button class="btn primary" id="addTaskBtn">Tugas Baru</button></div>'+
+    '<div class="cta-row" style="margin-top:0">'+TEMPLATES.map(function(t,i){return '<button class="btn" data-template="'+i+'">'+esc(t.name)+'</button>'}).join("")+'</div>'+
+    '<section class="grid kanban" style="margin-top:18px">'+cols.map(function(c){
+      var list=state.tasks.filter(function(t){return t.status===c[0]});
+      return '<div class="column"><h3>'+c[1]+'<span class="badge">'+list.length+'</span></h3>'+
+        (list.length?list.map(taskCard).join(""):'<div class="empty" style="margin-top:11px"><strong>Kosong</strong>Belum ada tugas di kolom ini.</div>')+'</div>';
+    }).join("")+'</section>'+footerHTML();
+}
+function tokenView(){
+  var s=stats();
+  return header("Token Mingguan","Catatan manual jatah dan pemakaian token tiap akun. Angka ini tidak dibaca otomatis dari akun Muse mana pun.")+
+    '<section class="grid stats" style="margin-top:0"><div class="stat"><b>'+fmt(s.quota)+'</b><span>Total jatah</span></div><div class="stat"><b>'+fmt(s.used)+'</b><span>Total terpakai</span></div><div class="stat"><b>'+fmt(s.remaining)+'</b><span>Total sisa</span></div><div class="stat"><b>'+state.accounts.filter(function(a){return a.tokenQuota>0}).length+'</b><span>Akun sudah diatur</span></div></section>'+
+    '<div class="section-head"><div><h3>Token Semua Akun</h3><p>Urut dari sisa paling menipis supaya mudah dipantau.</p></div></div>'+
+    (state.accounts.length?'<section class="token-rows">'+state.accounts.slice().sort(function(a,b){
+      var pa=a.tokenQuota? (a.tokenQuota-a.tokenUsed)/a.tokenQuota : 2, pb=b.tokenQuota? (b.tokenQuota-b.tokenUsed)/b.tokenQuota : 2;return pa-pb;
+    }).map(function(a){
+      var pct=a.tokenQuota>0?Math.max(0,Math.min(100,Math.round((a.tokenQuota-a.tokenUsed)/a.tokenQuota*100))):null;
+      return '<div class="token-row"><div><b>'+esc(a.name)+(state.isDemo?' (Demo)':"")+'</b><span>'+esc(a.role)+' · reset '+esc(a.resetDay)+'</span><div class="tokenbar"><i style="width:'+(pct===null?0:pct)+'%"></i></div></div>'+
+      '<div><span>Jatah</span><b>'+(a.tokenQuota?fmt(a.tokenQuota):"Belum diatur")+'</b></div><div><span>Terpakai</span><b>'+fmt(a.tokenUsed)+'</b></div><div><span>Sisa</span><b>'+(pct===null?"-":fmt(Math.max(0,a.tokenQuota-a.tokenUsed))+" · "+pct+"%")+'</b></div>'+
+      '<button class="btn small" data-token-account="'+a.id+'">Atur Token</button></div>';
+    }).join("")+'</section>':emptyBox("Belum ada akun","Buat tim dulu, lalu isi token mingguan tiap akun secara manual.",'<button class="btn primary" id="createTeamBtn">Buat Tim Saya</button>'))+footerHTML();
+}
+function guideView(){
+  return header("Panduan Muse Network","Koneksi sungguhan antar-Muse terjadi di aplikasi Muse resmi. Website ini hanya mencatat struktur, peran, status, token manual, dan tugas.")+
+    '<section class="steps">'+
+    '<div class="step"><div><h3>Siapkan akun utama</h3><p>Masuk ke aplikasi Muse resmi dengan akun utamamu. Akun ini biasanya kamu catat sebagai ATASAN / BOSS atau KETUA di halaman Akun.</p></div></div>'+
+    '<div class="step"><div><h3>Buka fitur koneksi Muse Network</h3><p>Di aplikasi Muse resmi, buka fitur koneksi Muse Network lalu buat undangan koneksi dari sana. Jangan membagikan password atau OTP ke siapa pun.</p></div></div>'+
+    '<div class="step"><div><h3>Terima undangan di akun anggota</h3><p>Masuk dengan akun anggota di perangkat atau sesi resminya sendiri, lalu terima undangan koneksi tersebut. Setiap akun tetap login sendiri-sendiri.</p></div></div>'+
+    '<div class="step"><div><h3>Catat statusnya di sini</h3><p>Setelah terhubung, ubah status akun menjadi Terhubung. Bila undangan baru dikirim, pilih Undangan terkirim supaya tidak tertukar.</p></div></div>'+
+    '<div class="step"><div><h3>Bagi tugas dan rangkum</h3><p>Ketua membagi pekerjaan lewat Papan Tugas, anggota mengerjakan bagiannya, lalu hasil akhirnya ditulis di Rangkuman Tim.</p></div></div></section>'+
+    '<div class="grid two" style="margin-top:18px"><section class="panel"><h3>Batas halaman ini</h3><p class="muted">Halaman ini tidak login, tidak membaca saldo token otomatis, tidak mengirim perintah, dan tidak mengendalikan akun lain. Semua angka token adalah catatan manualmu.</p></section>'+
+    '<section class="panel"><h3>Keamanan</h3><p class="muted">Jangan masukkan password, OTP, kode pemulihan, atau token kredensial. Repositori GitHub Pages gratis bersifat publik, jadi berkas websitenya harus tetap generik tanpa data pribadi.</p></section></div>'+footerHTML();
+}
+function dataView(){
+  return header("Data dan Cadangan","Ekspor, impor, unduh berkas website, dan reset. Semua proses terjadi di browser perangkat ini.")+
+    '<div class="notice"><strong>Data lokal, bukan sinkronisasi.</strong><p>Data bertahan setelah refresh dan tutup tab, tetapi hanya di browser serta perangkat ini. Mode incognito, pembersihan data browser, atau penyimpanan penuh dapat membuat data hilang. Ekspor JSON sebagai cadangan.</p></div>'+
+    '<section class="grid three" style="margin-top:18px">'+
+      '<article class="panel"><h3>Ekspor Cadangan</h3><p class="muted">Satu berkas JSON berisi tim, akun, token manual, tugas, rangkuman, dan pengaturan tampilan.</p><div class="card-actions"><button class="btn primary" id="exportBtn">Ekspor JSON</button><button class="btn" id="shareExportBtn">Bagikan</button></div><p class="small muted">Nama berkas: <code>manajer-akun-muse-cadangan.json</code></p></article>'+
+      '<article class="panel"><h3>Impor Cadangan</h3><p class="muted">Pilih berkas JSON dari ekspor halaman ini. Kamu akan melihat pratinjau dulu sebelum data sekarang diganti.</p><div class="card-actions"><button class="btn primary" id="importBtn">Pilih Berkas JSON</button></div><p class="small muted">Berkas rusak atau bukan cadangan valid akan ditolak dan data lama tetap utuh.</p></article>'+
+      '<article class="panel"><h3>Reset Total</h3><p class="muted">Menghapus tim, akun, token, tugas, dan rangkuman dari browser ini. Pengaturan tema dan tampilan tetap dipertahankan.</p><div class="card-actions"><button class="btn danger" id="resetBtn">Reset Total</button>'+(state.isDemo?'<button class="btn" id="deleteDemoBtn">Hapus Contoh</button>':"")+'</div></article>'+
+    '</section>'+
+    '<section class="panel" style="margin-top:18px"><h3>Berkas GitHub Pages</h3><p class="muted">Unduh satu berkas <code>index.html</code> generik tanpa data pengunjung. Unggah berkas itu ke akar repositori publik GitHub, lalu aktifkan Settings → Pages → Deploy from a branch → branch utama dan folder <code>/ (root)</code>. Semua aset inline dan tidak ada jalur berkas lokal lain, jadi aman dibuka dari subfolder Pages.</p><div class="card-actions"><button class="btn gold" id="downloadHtmlBtn">Unduh index.html</button><span class="badge '+(storageOK?"ok":"warn")+'">'+(!storageOK?"Penyimpanan lokal tidak tersedia":hasSaved?"Tersimpan di perangkat ini":"Siap disimpan di perangkat ini")+'</span></div></section>'+
+    '<section class="panel" style="margin-top:18px"><h3>Skema penyimpanan</h3><p class="muted">Kunci <code>'+STORAGE_KEY+'</code> dengan versi skema 1. Bila format berubah pada pembaruan berikutnya, data lama dibersihkan ke bentuk yang aman sebelum dipakai; teks dari impor selalu ditampilkan sebagai teks biasa, bukan skrip.</p></section>'+footerHTML();
+}
+function footerHTML(){return '<p class="footer">Manajer Akun Muse versi statis · data lokal di browser perangkatmu · jangan masukkan password, OTP, atau token kredensial.</p>'}
+function render(){
+  stopScene();
+  applySettings();renderNav();
+  var app=document.getElementById("app");
+  app.innerHTML=view==="akun"?accountsView():view==="tugas"?tasksView():view==="token"?tokenView():view==="panduan"?guideView():view==="data"?dataView():homeView();
+  bindSettings();bindPage();
+  if(view==="beranda")prepareScene();
+}
+function bindPage(){
+  ["createTeamBtn","createTeamBtn2"].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener("click",openWizard)});
+  ["demoBtn","demoBtn2"].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener("click",loadDemo)});
+  ["addAccountBtn","addAccountBtn2"].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener("click",function(){openAccountForm()})});
+  var del=document.getElementById("deleteDemoBtn");if(del)del.addEventListener("click",deleteDemo);
+  var addTask=document.getElementById("addTaskBtn");if(addTask)addTask.addEventListener("click",function(){openTaskForm()});
+  document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){view=b.dataset.go;render()})});
+  document.querySelectorAll("[data-edit-account]").forEach(function(b){b.addEventListener("click",function(){openAccountForm(accountById(b.dataset.editAccount))})});
+  document.querySelectorAll("[data-token-account]").forEach(function(b){b.addEventListener("click",function(){openTokenForm(accountById(b.dataset.tokenAccount))})});
+  document.querySelectorAll("[data-delete-account]").forEach(function(b){b.addEventListener("click",function(){confirmDeleteAccount(accountById(b.dataset.deleteAccount))})});
+  document.querySelectorAll("[data-template]").forEach(function(b){b.addEventListener("click",function(){openTaskForm(null,TEMPLATES[Number(b.dataset.template)])})});
+  document.querySelectorAll("[data-edit-task]").forEach(function(b){b.addEventListener("click",function(){openTaskForm(state.tasks.find(function(t){return t.id===b.dataset.editTask}))})});
+  document.querySelectorAll("[data-delete-task]").forEach(function(b){b.addEventListener("click",function(){confirmDeleteTask(state.tasks.find(function(t){return t.id===b.dataset.deleteTask}))})});
+  document.querySelectorAll("[data-move-task]").forEach(function(b){b.addEventListener("click",function(){var t=state.tasks.find(function(x){return x.id===b.dataset.moveTask});if(t){t.status=b.dataset.next;save(true);render()}})});
+  var sum=document.getElementById("saveSummaryBtn");if(sum)sum.addEventListener("click",function(){state.summary=document.getElementById("summaryText").value.trim();save(true);render()});
+  var ex=document.getElementById("exportBtn");if(ex)ex.addEventListener("click",exportJSON);
+  var sh=document.getElementById("shareExportBtn");if(sh)sh.addEventListener("click",shareJSON);
+  var im=document.getElementById("importBtn");if(im)im.addEventListener("click",function(){document.getElementById("importFile").click()});
+  var rs=document.getElementById("resetBtn");if(rs)rs.addEventListener("click",confirmReset);
+  var dl=document.getElementById("downloadHtmlBtn");if(dl)dl.addEventListener("click",downloadHTML);
+}
+function openModal(html){
+  var back=document.getElementById("modalBack"),box=document.getElementById("modalBox");
+  box.innerHTML=html;back.classList.add("open");
+  var first=box.querySelector("input,select,textarea,button:not(.icon-btn)");if(first)setTimeout(function(){first.focus()},30);
+}
+function closeModal(){document.getElementById("modalBack").classList.remove("open");document.getElementById("modalBox").innerHTML=""}
+function modalHead(title,sub){return '<div class="modal-head"><div><h3 id="modalTitle">'+esc(title)+'</h3><p class="muted" style="margin:3px 0 0">'+esc(sub||"")+'</p></div><button class="icon-btn" type="button" id="closeModalBtn" aria-label="Tutup">×</button></div>'}
+function bindClose(){var b=document.getElementById("closeModalBtn");if(b)b.addEventListener("click",closeModal)}
+document.getElementById("modalBack").addEventListener("click",function(e){if(e.target===this)closeModal()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeModal()});
+function options(list,value){return list.map(function(o){return '<option value="'+esc(o)+'"'+(o===value?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
+var wizard=null;
+function openWizard(){
+  wizard={step:1,teamName:state.teamName&&!state.isDemo?state.teamName:"",bossName:"",bossMuse:"",members:[{name:"",museName:"",role:"ANGGOTA",status:"Belum terhubung"}]};
+  renderWizard();
+}
+function renderWizard(){
+  var steps=3;
+  var body="";
+  if(wizard.step===1){
+    body='<div class="form-grid"><label class="full">Nama tim<input id="wizTeam" value="'+esc(wizard.teamName)+'" placeholder="Contoh: Tim Muse Saya" autocomplete="off"></label>'+
+    '<label>Nama atasan / ketua<input id="wizBoss" value="'+esc(wizard.bossName)+'" placeholder="Nama pemilik akun utama" autocomplete="off"></label>'+
+    '<label>Nama Muse utama<input id="wizBossMuse" value="'+esc(wizard.bossMuse)+'" placeholder="Nama Muse akun utama" autocomplete="off"></label></div>'+
+    '<div class="notice" style="margin-top:16px"><strong>Tanpa rahasia.</strong><p>Jangan masukkan password, OTP, atau token kredensial. Wizard ini hanya membuat catatan struktur tim.</p></div>';
+  }else if(wizard.step===2){
+    body='<p class="muted">Tambahkan anggota Muse lain. Boleh dikosongkan bila timmu baru satu akun, lalu ditambah nanti.</p>'+
+      wizard.members.map(function(m,i){
+        return '<div class="member-row"><div class="form-grid"><label>Nama anggota '+(i+1)+'<input data-member-name="'+i+'" value="'+esc(m.name)+'" placeholder="Nama pemilik akun" autocomplete="off"></label>'+
+        '<label>Nama Muse<input data-member-muse="'+i+'" value="'+esc(m.museName)+'" placeholder="Nama Muse anggota" autocomplete="off"></label>'+
+        '<label>Peran<select data-member-role="'+i+'">'+options(ROLES.slice(1),m.role)+'</select></label>'+
+        '<label>Status koneksi<select data-member-status="'+i+'">'+options(STATUSES,m.status)+'</select></label></div>'+
+        '<div class="card-actions"><button class="btn small danger" type="button" data-remove-member="'+i+'">Hapus Baris</button></div></div>';
+      }).join("")+'<div class="card-actions"><button class="btn" type="button" id="addMemberBtn">Tambah Anggota</button></div>';
+  }else{
+    var members=wizard.members.filter(function(m){return m.name.trim()});
+    body='<section class="panel"><h3>'+esc(wizard.teamName||"Tim Muse Saya")+'</h3><p class="muted">Atasan / ketua: <strong style="color:var(--text)">'+esc(wizard.bossName)+'</strong>'+(wizard.bossMuse?' · Muse: '+esc(wizard.bossMuse):"")+'</p>'+
+      (members.length?'<p class="muted">Anggota: '+members.map(function(m){return esc(m.name)+" ("+esc(m.role)+")"}).join(", ")+'</p>':'<p class="muted">Belum ada anggota tambahan.</p>')+
+      '<p class="muted">Token mingguan diatur manual setelah tim dibuat. Data tersimpan hanya di browser perangkat ini.</p></section>';
+  }
+  openModal(modalHead("Buat Tim Saya","Langkah "+wizard.step+" dari "+steps+" · isian tetap tersimpan saat kembali.")+
+    '<div class="progress" aria-hidden="true">'+[1,2,3].map(function(i){return '<i class="'+(i<=wizard.step?"on":"")+'"></i>'}).join("")+'</div>'+body+
+    '<div class="modal-actions">'+(wizard.step>1?'<button class="btn" type="button" id="wizBack">Kembali</button>':"")+
+    '<button class="btn ghost" type="button" id="wizCancel">Batal</button>'+
+    (wizard.step<3?'<button class="btn primary" type="button" id="wizNext">Lanjut</button>':'<button class="btn primary" type="button" id="wizCreate">Buat Tim</button>')+'</div>');
+  bindClose();
+  document.getElementById("wizCancel").addEventListener("click",closeModal);
+  var back=document.getElementById("wizBack");if(back)back.addEventListener("click",function(){captureWizard();wizard.step--;renderWizard()});
+  var next=document.getElementById("wizNext");if(next)next.addEventListener("click",function(){if(captureWizard(true)){wizard.step++;renderWizard()}});
+  var create=document.getElementById("wizCreate");if(create)create.addEventListener("click",createTeamFromWizard);
+  var add=document.getElementById("addMemberBtn");if(add)add.addEventListener("click",function(){captureWizard();wizard.members.push({name:"",museName:"",role:"ANGGOTA",status:"Belum terhubung"});renderWizard()});
+  document.querySelectorAll("[data-remove-member]").forEach(function(b){b.addEventListener("click",function(){captureWizard();wizard.members.splice(Number(b.dataset.removeMember),1);if(!wizard.members.length)wizard.members.push({name:"",museName:"",role:"ANGGOTA",status:"Belum terhubung"});renderWizard()})});
+}
+function captureWizard(validate){
+  if(wizard.step===1){
+    wizard.teamName=document.getElementById("wizTeam").value.trim();
+    wizard.bossName=document.getElementById("wizBoss").value.trim();
+    wizard.bossMuse=document.getElementById("wizBossMuse").value.trim();
+    if(validate&&!wizard.bossName){toast("Isi nama atasan / ketua dulu.");document.getElementById("wizBoss").focus();return false}
+  }else if(wizard.step===2){
+    wizard.members=wizard.members.map(function(m,i){
+      return {name:document.querySelector('[data-member-name="'+i+'"]').value.trim(),
+        museName:document.querySelector('[data-member-muse="'+i+'"]').value.trim(),
+        role:document.querySelector('[data-member-role="'+i+'"]').value,
+        status:document.querySelector('[data-member-status="'+i+'"]').value};
+    });
+  }
+  return true;
+}
+function createTeamFromWizard(){
+  var accounts=[{id:uid(),name:wizard.bossName,museName:wizard.bossMuse,role:"ATASAN / BOSS",status:"Terhubung",note:"Akun utama tim.",tokenQuota:0,tokenUsed:0,resetDay:"Senin",color:COLORS[0]}];
+  wizard.members.filter(function(m){return m.name}).forEach(function(m,i){
+    accounts.push({id:uid(),name:m.name,museName:m.museName,role:m.role,status:m.status,note:"",tokenQuota:0,tokenUsed:0,resetDay:"Senin",color:COLORS[(i+1)%COLORS.length]});
+  });
+  state.teamName=wizard.teamName||"Tim Muse Saya";state.isDemo=false;state.accounts=accounts;state.tasks=[];state.summary="";
+  save();closeModal();view="beranda";render();
+  toast("Tim kamu siap. Atur token di tab Token, lalu buat tugas pertama di Papan Tugas.");
+}
+function loadDemo(){
+  var boss=uid(),a=uid(),b=uid();
+  state.teamName="Tim Gang Contoh (Demo)";state.isDemo=true;
+  state.summary="Contoh rangkuman demo: riset selesai, tampilan HP sedang dicek, dan ketua menyiapkan kesimpulan akhir.";
+  state.accounts=[
+    {id:boss,name:"Nara (Demo)",museName:"Muse Nara",role:"ATASAN / BOSS",status:"Terhubung",note:"Tokoh fiktif untuk contoh.",tokenQuota:100000,tokenUsed:32000,resetDay:"Senin",color:COLORS[0]},
+    {id:a,name:"Bimo (Demo)",museName:"Muse Bimo",role:"SEKRETARIS",status:"Terhubung",note:"Mencatat hasil tim demo.",tokenQuota:80000,tokenUsed:61000,resetDay:"Rabu",color:COLORS[2]},
+    {id:b,name:"Sinta (Demo)",museName:"Muse Sinta",role:"PENELITI",status:"Undangan terkirim",note:"Menunggu koneksi demo diterima.",tokenQuota:80000,tokenUsed:12000,resetDay:"Jumat",color:COLORS[3]}
+  ];
+  state.tasks=[
+    {id:uid(),title:"Riset contoh (Demo)",detail:"Kumpulkan sumber dan buat rangkuman singkat.",assigneeId:b,status:"jalan",priority:"Tinggi",template:"Riset"},
+    {id:uid(),title:"Cek tampilan HP (Demo)",detail:"Pastikan tombol besar dan teks mudah dibaca.",assigneeId:a,status:"antre",priority:"Sedang",template:"Desain UI"},
+    {id:uid(),title:"Rangkum hasil (Demo)",detail:"Gabungkan temuan anggota menjadi kesimpulan.",assigneeId:boss,status:"selesai",priority:"Sedang",template:"Rangkuman"}
+  ];
+  save();view="beranda";render();toast("Contoh demo fiktif dimuat. Hapus lewat tombol Hapus Contoh bila sudah paham.");
+}
+function deleteDemo(){
+  var settings=state.settings;state=emptyState();state.settings=settings;save();view="beranda";render();toast("Contoh demo dihapus. Halaman kembali kosong.");
+}
+function openAccountForm(a){
+  var isNew=!a;a=a||{name:"",museName:"",role:state.accounts.length?"ANGGOTA":"ATASAN / BOSS",status:"Belum terhubung",note:"",tokenQuota:0,tokenUsed:0,resetDay:"Senin",color:COLORS[state.accounts.length%COLORS.length]};
+  openModal(modalHead(isNew?"Tambah Akun":"Edit Akun","Catatan struktur saja. Jangan masukkan password, OTP, atau token kredensial.")+
+    '<form id="accountForm"><div class="form-grid">'+
+    '<label>Nama pemilik akun<input name="name" required value="'+esc(a.name)+'" autocomplete="off"></label>'+
+    '<label>Nama Muse<input name="museName" value="'+esc(a.museName)+'" autocomplete="off"></label>'+
+    '<label>Peran<select name="role">'+options(ROLES,a.role)+'</select></label>'+
+    '<label>Status koneksi<select name="status">'+options(STATUSES,a.status)+'</select></label>'+
+    '<label class="full">Catatan<textarea name="note" placeholder="Tugas utama atau keterangan singkat">'+esc(a.note)+'</textarea></label></div>'+
+    '<div class="modal-actions"><button class="btn ghost" type="button" id="cancelForm">Batal</button><button class="btn primary" type="submit">'+(isNew?"Tambah Akun":"Simpan Akun")+'</button></div></form>');
+  bindClose();document.getElementById("cancelForm").addEventListener("click",closeModal);
+  document.getElementById("accountForm").addEventListener("submit",function(e){
+    e.preventDefault();var f=new FormData(e.target);
+    var data={name:String(f.get("name")).trim(),museName:String(f.get("museName")).trim(),role:String(f.get("role")),status:String(f.get("status")),note:String(f.get("note")).trim()};
+    if(!data.name)return;
+    if(isNew){state.accounts.push(Object.assign({id:uid(),tokenQuota:0,tokenUsed:0,resetDay:"Senin",color:a.color},data));if(!state.teamName)state.teamName="Tim Muse Saya";}
+    else Object.assign(a,data);
+    save(true);closeModal();render();
+  });
+}
+function openTokenForm(a){
+  if(!a)return;
+  openModal(modalHead("Atur Token Mingguan",a.name+" · catatan manual, bukan bacaan otomatis dari akun.")+
+    '<form id="tokenForm"><div class="form-grid">'+
+    '<label>Jatah token mingguan<input name="quota" type="number" min="0" step="1" inputmode="numeric" value="'+(a.tokenQuota||"")+'" placeholder="Contoh: 100000"></label>'+
+    '<label>Sudah terpakai<input name="used" type="number" min="0" step="1" inputmode="numeric" value="'+(a.tokenUsed||"")+'" placeholder="Contoh: 25000"></label>'+
+    '<label>Hari reset<select name="resetDay">'+options(RESET_DAYS,a.resetDay)+'</select></label></div>'+
+    '<p class="muted small">Kosongkan jatah bila belum tahu. Angka ini hanya catatanmu sendiri.</p>'+
+    '<div class="modal-actions"><button class="btn ghost" type="button" id="cancelForm">Batal</button><button class="btn primary" type="submit">Simpan Token</button></div></form>');
+  bindClose();document.getElementById("cancelForm").addEventListener("click",closeModal);
+  document.getElementById("tokenForm").addEventListener("submit",function(e){
+    e.preventDefault();var f=new FormData(e.target);
+    a.tokenQuota=cleanNumber(f.get("quota"));a.tokenUsed=Math.min(cleanNumber(f.get("used")),a.tokenQuota||cleanNumber(f.get("used")));a.resetDay=String(f.get("resetDay"));
+    save(true);closeModal();render();
+  });
+}
+function confirmDeleteAccount(a){
+  if(!a)return;
+  openModal(modalHead("Hapus akun ini?",a.name+" akan dihapus dari catatan perangkat ini. Tugas yang ditugaskan kepadanya menjadi belum ditugaskan.")+
+    '<div class="modal-actions"><button class="btn" id="cancelForm">Batal</button><button class="btn danger" id="confirmDelete">Hapus Akun</button></div>');
+  bindClose();document.getElementById("cancelForm").addEventListener("click",closeModal);
+  document.getElementById("confirmDelete").addEventListener("click",function(){
+    state.accounts=state.accounts.filter(function(x){return x.id!==a.id});
+    state.tasks.forEach(function(t){if(t.assigneeId===a.id)t.assigneeId=""});
+    save(true);closeModal();render();
+  });
+}
+function openTaskForm(t,template){
+  var isNew=!t;t=t||{title:template?template.title:"",detail:template?template.detail:"",assigneeId:"",status:"antre",priority:"Sedang",template:template?template.name:""};
+  var assignees='<option value="">Belum ditugaskan</option>'+state.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.id===t.assigneeId?" selected":"")+'>'+esc(a.name)+'</option>'}).join("");
+  openModal(modalHead(isNew?"Tugas Baru":"Edit Tugas",template?("Templat "+template.name):"Bagi pekerjaan dengan jelas supaya mudah dirangkum.")+
+    '<form id="taskForm"><div class="form-grid">'+
+    '<label class="full">Judul tugas<input name="title" required value="'+esc(t.title)+'" autocomplete="off"></label>'+
+    '<label class="full">Detail<textarea name="detail">'+esc(t.detail)+'</textarea></label>'+
+    '<label>Ditugaskan ke<select name="assigneeId">'+assignees+'</select></label>'+
+    '<label>Status<select name="status">'+[["antre","Antre"],["jalan","Sedang Jalan"],["selesai","Selesai"]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===t.status?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select></label>'+
+    '<label>Prioritas<select name="priority">'+options(["Rendah","Sedang","Tinggi"],t.priority)+'</select></label></div>'+
+    '<div class="modal-actions"><button class="btn ghost" type="button" id="cancelForm">Batal</button><button class="btn primary" type="submit">'+(isNew?"Buat Tugas":"Simpan Tugas")+'</button></div></form>');
+  bindClose();document.getElementById("cancelForm").addEventListener("click",closeModal);
+  document.getElementById("taskForm").addEventListener("submit",function(e){
+    e.preventDefault();var f=new FormData(e.target);
+    var data={title:String(f.get("title")).trim(),detail:String(f.get("detail")).trim(),assigneeId:String(f.get("assigneeId")),status:String(f.get("status")),priority:String(f.get("priority")),template:t.template||""};
+    if(!data.title)return;
+    if(isNew)state.tasks.unshift(Object.assign({id:uid()},data));else Object.assign(t,data);
+    save(true);closeModal();view="tugas";render();
+  });
+}
+function confirmDeleteTask(t){
+  if(!t)return;
+  openModal(modalHead("Hapus tugas ini?",t.title)+'<div class="modal-actions"><button class="btn" id="cancelForm">Batal</button><button class="btn danger" id="confirmDelete">Hapus Tugas</button></div>');
+  bindClose();document.getElementById("cancelForm").addEventListener("click",closeModal);
+  document.getElementById("confirmDelete").addEventListener("click",function(){state.tasks=state.tasks.filter(function(x){return x.id!==t.id});save(true);closeModal();render()});
+}
+function exportPayload(){
+  return {app:"manajer-akun-muse",schemaVersion:1,exportedAt:new Date().toISOString(),data:state};
+}
+function downloadBlob(blob,name){
+  var url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},1500);
+}
+function exportJSON(){
+  downloadBlob(new Blob([JSON.stringify(exportPayload(),null,2)],{type:"application/json"}),"manajer-akun-muse-cadangan.json");
+  toast("Cadangan JSON diunduh.");
+}
+function shareJSON(){
+  var file;
+  try{file=new File([JSON.stringify(exportPayload(),null,2)],"manajer-akun-muse-cadangan.json",{type:"application/json"})}catch(e){exportJSON();return}
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({title:"Cadangan Manajer Akun Muse",text:"Cadangan data tim Muse saya.",files:[file]}).catch(function(){});
+  }else{exportJSON();toast("Bagikan berkas tidak tersedia di browser ini, cadangan diunduh sebagai gantinya.")}
+}
+function downloadHTML(){
+  downloadBlob(new Blob([SOURCE_HTML],{type:"text/html;charset=utf-8"}),"index.html");
+  toast("Berkas index.html generik diunduh, siap diunggah ke GitHub Pages.");
+}
+var pendingImport=null;
+document.getElementById("importFile").addEventListener("change",function(e){
+  var file=e.target.files&&e.target.files[0];e.target.value="";
+  if(!file)return;
+  if(file.size>2*1024*1024){toast("Berkas terlalu besar untuk cadangan halaman ini. Data lama tetap utuh.");return}
+  file.text().then(function(text){
+    var parsed;
+    try{parsed=JSON.parse(text)}catch(err){toast("Berkas rusak atau bukan JSON. Data lama tetap utuh.");return}
+    if(!parsed||parsed.app!=="manajer-akun-muse"||!parsed.data||typeof parsed.data!=="object"){
+      toast("Berkas bukan cadangan Manajer Akun Muse yang valid. Data lama tetap utuh.");return;
+    }
+    pendingImport=sanitize(parsed.data);
+    var s={accounts:pendingImport.accounts.length,tasks:pendingImport.tasks.length};
+    openModal(modalHead("Pratinjau Impor","Periksa dulu sebelum data sekarang diganti.")+
+      '<section class="panel"><h3>'+esc(pendingImport.teamName||"Tim Muse Saya")+(pendingImport.isDemo?' <span class="badge demo">Demo</span>':"")+'</h3>'+
+      '<p class="muted">'+s.accounts+' akun · '+s.tasks+' tugas · rangkuman '+(pendingImport.summary?"terisi":"kosong")+'</p>'+
+      (pendingImport.accounts.length?'<p class="muted">Akun: '+pendingImport.accounts.map(function(a){return esc(a.name)}).join(", ")+'</p>':"")+
+      '<p class="muted">Mengimpor akan mengganti data tim yang sekarang ada di browser ini.</p></section>'+
+      '<div class="modal-actions"><button class="btn" id="cancelImport">Batal, Data Lama Utuh</button><button class="btn primary" id="confirmImport">Ganti dengan Cadangan Ini</button></div>');
+    bindClose();
+    document.getElementById("cancelImport").addEventListener("click",function(){pendingImport=null;closeModal()});
+    document.getElementById("confirmImport").addEventListener("click",function(){
+      state=pendingImport;pendingImport=null;save();closeModal();view="beranda";render();toast("Cadangan berhasil diimpor ke perangkat ini.");
+    });
+  }).catch(function(){toast("Berkas tidak bisa dibaca. Data lama tetap utuh.")});
+});
+function confirmReset(){
+  openModal(modalHead("Reset total data tim?","Tim, akun, token, tugas, dan rangkuman di browser ini akan dihapus. Ekspor dulu bila masih dibutuhkan.")+
+    '<div class="modal-actions"><button class="btn gold" id="resetExport">Ekspor Dulu</button><button class="btn" id="cancelForm">Batal</button><button class="btn danger" id="confirmReset">Ya, Reset Total</button></div>');
+  bindClose();
+  document.getElementById("cancelForm").addEventListener("click",closeModal);
+  document.getElementById("resetExport").addEventListener("click",exportJSON);
+  document.getElementById("confirmReset").addEventListener("click",function(){
+    var settings=state.settings;state=emptyState();state.settings=settings;save();closeModal();view="beranda";render();toast("Data tim sudah direset. Halaman kembali kosong.");
+  });
+}
+/* ===== Animasi 3D gang: canvas ringan, semua digambar dari kode ===== */
+var ACTIVITIES=[
+  {id:"hp",label:"main HP sambil tertawa",line:"Lihat nih, lucu banget."},
+  {id:"rokok",label:"merokok bersandar dinding",line:"Santai dulu, asapnya tipis saja."},
+  {id:"cerita",label:"cerita-cerita berhadapan",line:"Gas, tetap rapi ya."},
+  {id:"kopi",label:"ngopi sambil kaki mengetuk",line:"Kopi dulu biar fokus."},
+  {id:"jalan",label:"jalan santai keliling gang",line:"Muter gang sebentar."}
+];
+var ROBOT_COLORS=["#20242e","#263238","#2b2118"];
+var ROBOT_ACCENTS=["#e63946","#2ec4b6","#ffb703"];
+function prepareScene(){
+  scene.loaded=false;scene.canvas=document.getElementById("sceneCanvas");scene.ctx=null;scene.hits=[];
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)scene.paused=true;
+  var loadBtn=document.getElementById("loadSceneBtn");
+  if(loadBtn)loadBtn.addEventListener("click",loadScene);
+  var pause=document.getElementById("pauseSceneBtn");
+  if(pause)pause.addEventListener("click",function(){scene.paused=!scene.paused;pause.textContent=scene.paused?"Lanjut":"Jeda";if(!scene.loaded)loadScene();else if(!scene.paused)startSceneLoop();setSceneStatus(scene.paused?"Animasi dijeda.":"Animasi dilanjutkan.")});
+  var reset=document.getElementById("resetSceneBtn");
+  if(reset)reset.addEventListener("click",function(){scene.yaw=-0.08;scene.pitch=0.04;scene.zoom=1;setSceneStatus("Kamera kembali ke sudut lebar mulut gang.");drawScene(performance.now())});
+  var expand=document.getElementById("expandSceneBtn");
+  if(expand)expand.addEventListener("click",function(){scene.expanded=!scene.expanded;var w=document.getElementById("sceneWrap");if(w)w.classList.toggle("expanded",scene.expanded);expand.textContent=scene.expanded?"Tutup Perbesar":"Perbesar";setTimeout(resizeScene,40)});
+  var hide=document.getElementById("hideSceneBtn");
+  if(hide)hide.addEventListener("click",function(){scene.hidden=!scene.hidden;var w=document.getElementById("sceneWrap");if(w)w.classList.toggle("hidden-scene",scene.hidden);hide.textContent=scene.hidden?"Tampilkan":"Sembunyikan";if(scene.hidden)stopScene();else{resizeScene();if(scene.loaded)startSceneLoop()}});
+  var quality=document.getElementById("qualitySelect");
+  if(quality)quality.addEventListener("change",function(){state.settings.quality=quality.value;save();resizeScene();toast("Kualitas animasi: "+quality.options[quality.selectedIndex].text)});
+  bindScenePointer();
+  /* Tombol utama tampil lebih dulu; animasi menyusul bertahap. */
+  setTimeout(function(){if(view==="beranda"&&!scene.loaded&&!scene.hidden)loadScene()},850);
+}
+function setSceneStatus(text){var el=document.getElementById("sceneStatus");if(el)el.textContent=text}
+function loadScene(){
+  var canvas=document.getElementById("sceneCanvas"),box=document.getElementById("sceneBox");
+  if(!canvas||!box)return;
+  try{scene.ctx=canvas.getContext("2d")}catch(e){scene.ctx=null}
+  if(!scene.ctx){setSceneStatus("Canvas 3D tidak tersedia di browser ini. Poster gang tetap ditampilkan.");return}
+  scene.canvas=canvas;scene.loaded=true;scene.started=performance.now();
+  box.classList.add("loaded");resizeScene();startSceneLoop();
+  setSceneStatus("Gang hidup: main HP, merokok berasap, cerita, ngopi, dan jalan santai bergiliran.");
+}
+function stopScene(){if(scene.raf)cancelAnimationFrame(scene.raf);scene.raf=0}
+function startSceneLoop(){
+  stopScene();
+  var tick=function(now){
+    if(view!=="beranda"||scene.hidden)return;
+    drawScene(now);
+    if(!scene.paused)scene.raf=requestAnimationFrame(tick);
+  };
+  scene.raf=requestAnimationFrame(tick);
+}
+function resizeScene(){
+  var canvas=scene.canvas||document.getElementById("sceneCanvas");
+  if(!canvas||!canvas.parentElement)return;
+  var rect=canvas.parentElement.getBoundingClientRect();
+  var dpr=state.settings.quality==="tinggi"?Math.min(2,window.devicePixelRatio||1):state.settings.quality==="sedang"?Math.min(1.5,window.devicePixelRatio||1):1;
+  canvas.width=Math.max(320,Math.round(rect.width*dpr));
+  canvas.height=Math.max(260,Math.round(rect.height*dpr));
+  if(scene.loaded)drawScene(performance.now());
+}
+window.addEventListener("resize",function(){if(view==="beranda")resizeScene()});
+function bindScenePointer(){
+  var canvas=document.getElementById("sceneCanvas");if(!canvas)return;
+  var pointers={},lastPinch=0,downAt=0,downX=0,downY=0,moved=0;
+  canvas.addEventListener("pointerdown",function(e){
+    canvas.setPointerCapture(e.pointerId);
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    downAt=performance.now();downX=e.clientX;downY=e.clientY;moved=0;
+    if(!scene.loaded)loadScene();
+  });
+  canvas.addEventListener("pointermove",function(e){
+    if(!pointers[e.pointerId])return;
+    var prev=pointers[e.pointerId];
+    var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    moved+=Math.abs(dx)+Math.abs(dy);
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      var dist=Math.hypot(a.x-b.x,a.y-b.y);
+      if(lastPinch)scene.zoom=Math.max(.65,Math.min(1.9,scene.zoom*dist/lastPinch));
+      lastPinch=dist;
+    }else{
+      scene.yaw=Math.max(-.65,Math.min(.65,scene.yaw+dx*.005));
+      scene.pitch=Math.max(-.28,Math.min(.34,scene.pitch+dy*.003));
+    }
+    if(scene.paused)drawScene(performance.now());
+  });
+  function endPointer(e){
+    var wasTap=performance.now()-downAt<350&&moved<12&&Math.hypot(e.clientX-downX,e.clientY-downY)<14;
+    delete pointers[e.pointerId];lastPinch=0;
+    if(wasTap)tapScene(e);
+  }
+  canvas.addEventListener("pointerup",endPointer);
+  canvas.addEventListener("pointercancel",function(e){delete pointers[e.pointerId];lastPinch=0});
+  canvas.addEventListener("wheel",function(e){e.preventDefault();scene.zoom=Math.max(.65,Math.min(1.9,scene.zoom*(e.deltaY<0?1.08:.92)));if(scene.paused)drawScene(performance.now())},{passive:false});
+}
+function tapScene(e){
+  var canvas=scene.canvas;if(!canvas)return;
+  var rect=canvas.getBoundingClientRect();
+  var x=(e.clientX-rect.left)*(canvas.width/rect.width),y=(e.clientY-rect.top)*(canvas.height/rect.height);
+  for(var i=scene.hits.length-1;i>=0;i--){
+    var h=scene.hits[i];
+    if(Math.hypot(x-h.x,y-h.y)<h.r){
+      scene.lastTap=performance.now();
+      setSceneStatus(h.name+" sedang "+h.activity.label+". “"+h.activity.line+"”");
+      return;
+    }
+  }
+  setSceneStatus("Ketuk salah satu robot hoodie untuk melihat aktivitasnya.");
+}
+function project(x,y,z,w,h){
+  var dz=z+9.2;
+  var cy=Math.cos(scene.yaw),sy=Math.sin(scene.yaw);
+  var rx=x*cy-dz*sy,rz=x*sy+dz*cy;
+  if(rz<1)rz=1;
+  var focal=Math.min(w*1.08,h*1.92)*scene.zoom;
+  return {x:w/2+rx/rz*focal,y:h*.79-(y+scene.pitch*rz)/rz*focal,s:focal/rz,z:rz};
+}
+function poly(ctx,pts,fill,stroke){
+  ctx.beginPath();pts.forEach(function(p,i){if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,pts[0].s*.025);ctx.stroke()}
+}
+function drawBox(ctx,x,y,z,ww,hh,dd,colors,w,h){
+  var p=function(xx,yy,zz){return project(xx,yy,zz,w,h)};
+  poly(ctx,[p(x,y+hh,z),p(x+ww,y+hh,z),p(x+ww,y+hh,z+dd),p(x,y+hh,z+dd)],colors[0]);
+  poly(ctx,[p(x,y,z),p(x+ww,y,z),p(x+ww,y+hh,z),p(x,y+hh,z)],colors[1]);
+  poly(ctx,[p(x+ww,y,z),p(x+ww,y,z+dd),p(x+ww,y+hh,z+dd),p(x+ww,y+hh,z)],colors[2]);
+}
+function roundRect(ctx,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function drawScene(now){
+  var canvas=scene.canvas,ctx=scene.ctx;
+  if(!canvas||!ctx||!scene.loaded)return;
+  var w=canvas.width,h=canvas.height,t=Math.max(0,((now||performance.now())-scene.started)/1000);if(!isFinite(t))t=0;
+  if(scene.paused)t=2.4;
+  var P=function(x,y,z){return project(x,y,z,w,h)};
+  var sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#1c2a4a");sky.addColorStop(.48,"#141826");sky.addColorStop(1,"#07080c");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  /* Bulan dan bintang hemat */
+  ctx.fillStyle="rgba(255,244,214,.92)";ctx.beginPath();ctx.arc(w*.82+scene.yaw*w*.05,h*.13,h*.045,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.65)";
+  for(var i=0;i<(state.settings.quality==="rendah"?18:42);i++){var sx=(i*97.3)%w,sy=(i*53.7)%(h*.34);ctx.fillRect(sx,sy,2,2)}
+  /* Dinding belakang, kiri, kanan, tanah */
+  poly(ctx,[P(-4.8,0,15),P(4.8,0,15),P(4.8,5.8,15),P(-4.8,5.8,15)],"#23202a");
+  poly(ctx,[P(-4.8,0,0),P(-4.8,0,15),P(-4.8,5.8,15),P(-4.8,5.8,0)],"#3a2d33");
+  poly(ctx,[P(4.8,0,15),P(4.8,0,0),P(4.8,5.8,0),P(4.8,5.8,15)],"#2d3440");
+  poly(ctx,[P(-4.8,0,0),P(4.8,0,0),P(4.8,0,15),P(-4.8,0,15)],"#191a20");
+  /* Garis bata dan lantai */
+  ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=1;
+  for(var yy=.7;yy<5.6;yy+=.7){
+    var a=P(-4.79,yy,0),b=P(-4.79,yy,15),c=P(4.79,yy,15),d=P(4.79,yy,0);
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.moveTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.stroke();
+  }
+  for(var zz=1;zz<15;zz+=1.6){var g1=P(-4.8,0,zz),g2=P(4.8,0,zz);ctx.beginPath();ctx.moveTo(g1.x,g1.y);ctx.lineTo(g2.x,g2.y);ctx.stroke()}
+  /* Jendela menyala dan poster */
+  [[-4.78,3.7,9.5,"#ffd166"],[-4.78,4.2,12.5,"#4cc9f0"],[4.78,3.9,10.5,"#ffb703"],[4.78,4.4,13,"#e0aaff"]].forEach(function(win){
+    var x=win[0],side=x<0?0:0;
+    poly(ctx,[P(x,win[1],win[2]),P(x,win[1],win[2]+1.5),P(x,win[1]+1.05,win[2]+1.5),P(x,win[1]+1.05,win[2])],win[3],"rgba(0,0,0,.45)");
+  });
+  /* Grafiti generik */
+  var graf=P(-4.72,2.65,6.4);
+  ctx.save();ctx.translate(graf.x,graf.y);ctx.rotate(-.07);ctx.scale(Math.max(.55,graf.s/95),Math.max(.55,graf.s/95));
+  ctx.font="950 54px system-ui,sans-serif";ctx.lineWidth=7;ctx.strokeStyle="#111";ctx.fillStyle="#fff";
+  ctx.strokeText("MUSE",0,0);ctx.fillText("MUSE",0,0);
+  ctx.fillStyle="#e63946";ctx.strokeText("CREW",8,48);ctx.fillText("CREW",8,48);ctx.restore();
+  var graf2=P(4.72,2.35,7.6);
+  ctx.save();ctx.translate(graf2.x,graf2.y);ctx.rotate(.06);ctx.scale(Math.max(.45,graf2.s/110),Math.max(.45,graf2.s/110));
+  ctx.font="950 42px system-ui,sans-serif";ctx.lineWidth=6;ctx.strokeStyle="#0b0b10";ctx.fillStyle="#2ec4b6";
+  ctx.strokeText("GANG",0,0);ctx.fillText("GANG",0,0);ctx.restore();
+  /* Kabel dan lampu gantung */
+  ctx.strokeStyle="rgba(0,0,0,.75)";ctx.lineWidth=Math.max(2,h*.006);
+  for(var k=0;k<3;k++){
+    var z=4+k*3.4,left=P(-4.8,5.25,z),mid=P(0,4.72+Math.sin(t*1.4+k)*.03,z),right=P(4.8,5.25,z);
+    ctx.beginPath();ctx.moveTo(left.x,left.y);ctx.quadraticCurveTo(mid.x,mid.y,right.x,right.y);ctx.stroke();
+    var glow=ctx.createRadialGradient(mid.x,mid.y+8,2,mid.x,mid.y+8,h*.16);
+    glow.addColorStop(0,"rgba(255,183,3,.5)");glow.addColorStop(1,"rgba(255,183,3,0)");
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(mid.x,mid.y+8,h*.16,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ffd166";ctx.beginPath();ctx.arc(mid.x,mid.y+8,Math.max(3,h*.012),0,Math.PI*2);ctx.fill();
+  }
+  /* Properti nongkrong: peti, kursi, speaker, meja kopi */
+  drawBox(ctx,-3.75,0,3.1,1.15,.78,1,["#8a5a33","#6f4525","#59371f"],w,h);
+  drawBox(ctx,2.85,0,4.7,1,.68,.9,["#7c4a2d","#623a22","#4e2e1b"],w,h);
+  drawBox(ctx,3.55,0,2.35,.72,1.05,.65,["#22252d","#171a21","#101218"],w,h);
+  var sp=P(3.9,.62,2.32),pulse=1+Math.sin(t*6)*.08;
+  ctx.strokeStyle="#e63946";ctx.lineWidth=Math.max(2,sp.s*.035);
+  ctx.beginPath();ctx.arc(sp.x,sp.y,sp.s*.22*pulse,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(sp.x,sp.y-sp.s*.38,sp.s*.12*pulse,0,Math.PI*2);ctx.stroke();
+  drawBox(ctx,-.55,0,5.15,1.1,.52,.72,["#4a3525","#38271b","#2c1e15"],w,h);
+  /* Bayangan tanah */
+  ctx.fillStyle="rgba(0,0,0,.34)";
+  [[-2.35,3.7],[0,2.9],[2.35,4.15]].forEach(function(pos){var p=P(pos[0],0,pos[1]);ctx.beginPath();ctx.ellipse(p.x,p.y,p.s*.48,p.s*.12,0,0,Math.PI*2);ctx.fill()});
+  var names=state.accounts.slice(0,3).map(function(a){return a.museName||a.name});
+  while(names.length<3)names.push(["BOSS","ANGGOTA 1","ANGGOTA 2"][names.length]);
+  var bases=[{x:-2.25,z:3.15},{x:0,z:2.35},{x:2.25,z:3.55}];
+  var cycle=Math.floor(t/5);
+  scene.hits=[];
+  bases.map(function(base,i){
+    var activity=ACTIVITIES[((cycle+i)%ACTIVITIES.length+ACTIVITIES.length)%ACTIVITIES.length];
+    var x=base.x,z=base.z;
+    if(activity.id==="jalan"){x+=Math.sin(t*.75+i*2)*1.05;z+=Math.cos(t*.75+i*2)*.55}
+    if(activity.id==="cerita"){x+=(i===0?.42:i===2?-.42:0)}
+    return {base:base,x:x,z:z,i:i,activity:activity,name:names[i]};
+  }).sort(function(a,b){return b.z-a.z}).forEach(function(r){drawRobot(ctx,r,t,w,h)});
+}
+function drawRobot(ctx,r,t,w,h){
+  var p=project(r.x,0,r.z,w,h),s=p.s*1.22;
+  var bob=Math.sin(t*2.2+r.i*1.7)*s*.025;
+  var sitting=r.activity.id==="hp"||r.activity.id==="kopi";
+  var hipY=p.y-(sitting?s*.62:s*1.02)+bob;
+  var shoulderY=hipY-s*.72,headY=shoulderY-s*.43;
+  var bodyW=s*.78,headR=s*.34;
+  var accent=ROBOT_ACCENTS[r.i],cloth=ROBOT_COLORS[r.i];
+  ctx.lineCap="round";ctx.lineJoin="round";
+  /* Kaki */
+  ctx.strokeStyle="#15171d";ctx.lineWidth=s*.19;
+  var step=r.activity.id==="jalan"?Math.sin(t*6+r.i)*s*.28:0;
+  var tap=r.activity.id==="kopi"?Math.abs(Math.sin(t*5+r.i))*s*.12:0;
+  ctx.beginPath();
+  if(sitting){
+    ctx.moveTo(p.x-s*.2,hipY);ctx.lineTo(p.x-s*.48,hipY+s*.28);ctx.lineTo(p.x-s*.48,p.y);
+    ctx.moveTo(p.x+s*.2,hipY);ctx.lineTo(p.x+s*.52,hipY+s*.25-tap);ctx.lineTo(p.x+s*.55,p.y-tap);
+  }else{
+    ctx.moveTo(p.x-s*.18,hipY);ctx.lineTo(p.x-s*.25+step,p.y);
+    ctx.moveTo(p.x+s*.18,hipY);ctx.lineTo(p.x+s*.25-step,p.y);
+  }
+  ctx.stroke();
+  /* Sepatu */
+  ctx.fillStyle=accent;
+  roundRect(ctx,p.x-s*.48+step,p.y-s*.09,s*.34,s*.11,s*.05);ctx.fill();
+  roundRect(ctx,p.x+s*.14-step,p.y-s*.09,s*.34,s*.11,s*.05);ctx.fill();
+  /* Badan hoodie */
+  var grad=ctx.createLinearGradient(p.x-bodyW/2,shoulderY,p.x+bodyW/2,hipY);
+  grad.addColorStop(0,cloth);grad.addColorStop(1,"#0d0f14");
+  ctx.fillStyle=grad;
+  roundRect(ctx,p.x-bodyW/2,shoulderY,bodyW,hipY-shoulderY+s*.18,s*.24);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=Math.max(1,s*.025);ctx.stroke();
+  /* Kantong dan tali hoodie */
+  ctx.strokeStyle=accent;ctx.lineWidth=s*.045;
+  ctx.beginPath();ctx.moveTo(p.x-s*.12,shoulderY+s*.13);ctx.lineTo(p.x-s*.08,shoulderY+s*.42);
+  ctx.moveTo(p.x+s*.12,shoulderY+s*.13);ctx.lineTo(p.x+s*.08,shoulderY+s*.42);ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.08)";roundRect(ctx,p.x-s*.27,hipY-s*.25,s*.54,s*.3,s*.09);ctx.fill();
+  /* Lengan dan aktivitas */
+  ctx.strokeStyle=cloth;ctx.lineWidth=s*.2;
+  var laugh=r.activity.id==="hp"?Math.sin(t*9+r.i)*s*.035:0;
+  var gesture=r.activity.id==="cerita"?Math.sin(t*4.2+r.i*2)*s*.22:0;
+  var leftHand={x:p.x-s*.55,y:hipY-s*.12},rightHand={x:p.x+s*.55,y:hipY-s*.12};
+  if(r.activity.id==="hp"){leftHand={x:p.x-s*.22,y:shoulderY+s*.48+laugh};rightHand={x:p.x+s*.22,y:shoulderY+s*.48-laugh}}
+  if(r.activity.id==="rokok"){rightHand={x:p.x+s*.3,y:headY+s*.22};leftHand={x:p.x-s*.52,y:hipY-s*.05}}
+  if(r.activity.id==="cerita"){leftHand={x:p.x-s*.58,y:shoulderY+s*.32+gesture};rightHand={x:p.x+s*.58,y:shoulderY+s*.32-gesture}}
+  if(r.activity.id==="kopi"){rightHand={x:p.x+s*.34,y:shoulderY+s*.48+Math.sin(t*2)*s*.04};leftHand={x:p.x-s*.5,y:hipY-s*.08}}
+  if(r.activity.id==="jalan"){leftHand={x:p.x-s*.55,y:hipY-s*.15+step*.55};rightHand={x:p.x+s*.55,y:hipY-s*.15-step*.55}}
+  ctx.beginPath();ctx.moveTo(p.x-bodyW/2,shoulderY+s*.16);ctx.quadraticCurveTo(p.x-s*.62,shoulderY+s*.48,leftHand.x,leftHand.y);
+  ctx.moveTo(p.x+bodyW/2,shoulderY+s*.16);ctx.quadraticCurveTo(p.x+s*.62,shoulderY+s*.48,rightHand.x,rightHand.y);ctx.stroke();
+  ctx.fillStyle="#cfd6df";
+  [leftHand,rightHand].forEach(function(hand){ctx.beginPath();ctx.arc(hand.x,hand.y,s*.11,0,Math.PI*2);ctx.fill()});
+  /* Kepala robot dan hood */
+  ctx.fillStyle=cloth;ctx.beginPath();ctx.arc(p.x,headY,headR*1.18,Math.PI*.95,Math.PI*2.05);ctx.lineTo(p.x+headR*1.05,headY+headR*.72);ctx.lineTo(p.x-headR*1.05,headY+headR*.72);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#d7dde6";roundRect(ctx,p.x-headR,headY-headR,headR*2,headR*1.72,headR*.55);ctx.fill();
+  ctx.fillStyle="#10131a";roundRect(ctx,p.x-headR*.78,headY-headR*.48,headR*1.56,headR*.78,headR*.34);ctx.fill();
+  ctx.fillStyle=accent;
+  var blink=(t+r.i*1.3)%3.7<.09?.12:1;
+  [-1,1].forEach(function(side){ctx.beginPath();ctx.ellipse(p.x+side*headR*.36,headY-headR*.08,headR*.13,headR*.16*blink,0,0,Math.PI*2);ctx.fill()});
+  ctx.strokeStyle="#10131a";ctx.lineWidth=s*.035;ctx.beginPath();
+  if(r.activity.id==="hp"||r.activity.id==="cerita")ctx.arc(p.x,headY+headR*.34,headR*.28,.15*Math.PI,.85*Math.PI);
+  else{ctx.moveTo(p.x-headR*.22,headY+headR*.48);ctx.lineTo(p.x+headR*.22,headY+headR*.48)}
+  ctx.stroke();
+  /* Properti aktivitas */
+  if(r.activity.id==="hp"){
+    ctx.save();ctx.translate(p.x,shoulderY+s*.5);ctx.rotate(-.05);
+    ctx.fillStyle="#0b0d12";roundRect(ctx,-s*.19,-s*.3,s*.38,s*.6,s*.06);ctx.fill();
+    ctx.fillStyle="#4cc9f0";roundRect(ctx,-s*.15,-s*.25,s*.3,s*.48,s*.04);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.85)";ctx.font="700 "+Math.max(9,s*.16)+"px system-ui";ctx.textAlign="center";ctx.fillText("HA!",0,s*.03);ctx.restore();
+  }
+  if(r.activity.id==="rokok"){
+    var tipX=rightHand.x+s*.24,tipY=rightHand.y-s*.05;
+    ctx.strokeStyle="#f5f0e6";ctx.lineWidth=s*.055;ctx.beginPath();ctx.moveTo(rightHand.x,rightHand.y);ctx.lineTo(tipX,tipY);ctx.stroke();
+    ctx.fillStyle="#ff6b35";ctx.beginPath();ctx.arc(tipX,tipY,s*.055+Math.sin(t*7)*s*.012,0,Math.PI*2);ctx.fill();
+    var count=state.settings.quality==="rendah"?5:10;
+    for(var i=0;i<count;i++){
+      var phase=(t*.32+i/count)%1;
+      ctx.fillStyle="rgba(230,235,240,"+(0.34*(1-phase))+")";
+      ctx.beginPath();ctx.arc(tipX+Math.sin(phase*7+r.i)*s*.18*phase,tipY-phase*s*1.05,s*(.06+phase*.17),0,Math.PI*2);ctx.fill();
+    }
+  }
+  if(r.activity.id==="kopi"){
+    ctx.fillStyle="#f4f1ea";roundRect(ctx,rightHand.x-s*.13,rightHand.y-s*.12,s*.26,s*.24,s*.04);ctx.fill();
+    ctx.strokeStyle="#f4f1ea";ctx.lineWidth=s*.035;ctx.beginPath();ctx.arc(rightHand.x+s*.17,rightHand.y,s*.09,-1.2,1.2);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=s*.03;
+    for(var j=-1;j<=1;j++){ctx.beginPath();ctx.moveTo(rightHand.x+j*s*.07,rightHand.y-s*.2);ctx.quadraticCurveTo(rightHand.x+j*s*.11,rightHand.y-s*.38,rightHand.x+j*s*.05,rightHand.y-s*.52);ctx.stroke()}
+  }
+  if(r.activity.id==="cerita"){
+    var bx=p.x+s*.48,by=headY-s*.78;
+    ctx.fillStyle="rgba(255,255,255,.96)";roundRect(ctx,bx,by,s*1.55,s*.48,s*.16);ctx.fill();
+    ctx.beginPath();ctx.moveTo(bx+s*.18,by+s*.45);ctx.lineTo(bx+s*.02,by+s*.68);ctx.lineTo(bx+s*.42,by+s*.47);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#15171d";ctx.font="750 "+Math.max(10,s*.17)+"px system-ui";ctx.textAlign="center";
+    ctx.fillText(r.i===1?"Gas, rapi ya!":"Siap, ketua!",bx+s*.78,by+s*.31);
+  }
+  /* Label nama */
+  ctx.font="800 "+Math.max(10,s*.17)+"px system-ui";ctx.textAlign="center";
+  var label=r.name.length>18?r.name.slice(0,17)+"…":r.name;
+  var tw=ctx.measureText(label).width+s*.28;
+  ctx.fillStyle="rgba(5,5,8,.72)";roundRect(ctx,p.x-tw/2,p.y+s*.08,tw,s*.34,s*.12);ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillText(label,p.x,p.y+s*.31);
+  scene.hits.push({x:p.x,y:(headY+p.y)/2,r:Math.max(42,s*.85),name:r.name,activity:r.activity});
+}
+render();
+</script>
+</body>
+</html>
